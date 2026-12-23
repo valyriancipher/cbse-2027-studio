@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CBSE 2027 Studio — Board Exam Countdown, Percentage Predictor & Revision Kit</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --room-brightness: 0.78;
+      --room-contrast: 1.04;
+      --room-saturate: 1.08;
+      --room-hue: 0deg;
+      --lamp-opacity: 0.45;
+      --vignette-opacity: 0.35;
+      --tint-color: rgba(255, 224, 178, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #f8fafc;
+      background-color: #0b1111;
+      overflow-x: hidden;
+    }
+
+    /* Full-bleed atmospheric 3D study room backdrop */
+    .studio-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #0a1010;
+    }
+
+    .studio-room-img {
+      position: absolute;
+      inset: -2%;
+      width: 104%;
+      height: 104%;
+      object-fit: cover;
+      object-position: center 45%;
+      filter: brightness(var(--room-brightness)) contrast(var(--room-contrast)) saturate(var(--room-saturate)) hue-rotate(var(--room-hue));
+      transition: filter 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .studio-tint {
+      position: absolute;
+      inset: 0;
+      background: var(--tint-color);
+      mix-blend-mode: soft-light;
+      transition: background 0.7s ease;
+      pointer-events: none;
+    }
+
+    /* Warm radial glow positioned over the frosted mushroom desk lamp on the right shelf */
+    .studio-lamp-glow {
+      position: absolute;
+      right: 6%;
+      top: 10%;
+      width: 44vw;
+      height: 44vw;
+      max-width: 560px;
+      max-height: 560px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255, 198, 120, 0.52) 0%, rgba(255, 160, 74, 0.18) 38%, rgba(255, 130, 40, 0) 72%);
+      opacity: var(--lamp-opacity);
+      mix-blend-mode: screen;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .studio-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(6, 10, 11, 0.58) 0%, rgba(6, 10, 11, 0.22) 40%, rgba(6, 10, 11, 0.78) 100%),
+        radial-gradient(ellipse at center, transparent 42%, rgba(4, 8, 9, var(--vignette-opacity)) 100%);
+      pointer-events: none;
+    }
+
+    #weatherCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Liquid Glass VisionOS / macOS Frosted Cards */
+    .glass-card {
+      position: relative;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(16, 24, 28, 0.28) 100%);
+      backdrop-filter: blur(26px) saturate(165%);
+      -webkit-backdrop-filter: blur(26px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-top-color: rgba(255, 255, 255, 0.42);
+      border-left-color: rgba(255, 255, 255, 0.30);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 26px;
+      transition: transform 0.22s ease, border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .glass-card-interactive {
+      cursor: pointer;
+    }
+
+    .glass-card-interactive:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    }
+
+    .glass-card-active {
+      background: linear-gradient(135deg, rgba(255, 248, 232, 0.25) 0%, rgba(255, 255, 255, 0.11) 46%, rgba(30, 38, 42, 0.22) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.68);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.42),
+        0 0 28px rgba(255, 242, 212, 0.16),
+        inset 0 1px 2px rgba(255, 255, 255, 0.55);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(16, 24, 27, 0.62) 0%, rgba(10, 16, 18, 0.72) 100%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(255, 255, 255, 0.30);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      border-radius: 28px;
+    }
+
+    /* Apple Control-Center-style Tall Vertical Brightness Slider */
+    .brightness-track {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      background: rgba(16, 22, 24, 0.56);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: ns-resize;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .brightness-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(180deg, rgba(248, 250, 246, 0.96) 0%, rgba(232, 236, 228, 0.92) 100%);
+      transition: height 0.08s linear;
+    }
+
+    /* Custom range sliders for marks predictor */
+    input[type="range"].glass-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+    }
+
+    input[type="range"].glass-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .tab-btn[data-active="true"] {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0b1111;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .tab-btn[data-active="false"] {
+      color: rgba(248, 250, 252, 0.8);
+    }
+
+    .tab-btn[data-active="false"]:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    /* Toast notification */
+    #toastBanner {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    @media print {
+      .studio-backdrop, .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #111827 !important; }
+      .glass-panel, .glass-card {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border: 1px solid #d1d5db !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-bleed 3D Cozy Study Room Backdrop + Live Weather/Light Canvas -->
+  <div class="studio-backdrop" aria-hidden="true">
+    <img
+      src="backdrop.jpg"
+      alt="Cozy atmospheric study room"
+      class="studio-room-img"
+    />
+    <div class="studio-tint"></div>
+    <div class="studio-lamp-glow"></div>
+    <canvas id="weatherCanvas"></canvas>
+    <div class="studio-vignette"></div>
+  </div>
+
+  <!-- Main Foreground App -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+
+    <!-- Top Studio Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white drop-shadow">CBSE 2027 Studio</h1>
+          <span class="text-white/45 text-xs select-none" title="Studio Lighting & Exam Hub">⋮⋮</span>
+        </div>
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full glass-pill text-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Official Date Sheet · 16 Feb 2027
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Class 10 / Class 12 Toggle -->
+        <div class="inline-flex p-1 rounded-full glass-pill" role="group" aria-label="Select CBSE Class">
+          <button id="btnClass10" type="button" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-900 transition">Class 10</button>
+          <button id="btnClass12" type="button" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-white/80 hover:text-white transition">Class 12</button>
+        </div>
+
+        <!-- Focus Pomodoro Pill -->
+        <button id="btnPomodoro" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full glass-pill text-xs sm:text-sm font-medium text-white hover:bg-white/20 transition" title="Toggle 25-min Study Pomodoro">
+          <span id="pomoDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="pomoText">25:00 Focus</span>
+        </button>
+
+        <!-- Synthesized Rain / Study Noise Toggle -->
+        <button id="btnAudio" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-pill text-xs sm:text-sm font-medium text-white hover:bg-white/20 transition" title="Toggle ambient rain audio">
+          <span id="audioIcon">🔇</span>
+          <span class="hidden sm:inline" id="audioLabel">Ambient Off</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- FLOATING LIQUID GLASS BENTO: Studio Lighting + Live Exam Countdown (Inspired by reference) -->
+    <section aria-label="Studio Lighting and Exam Countdown" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 mb-6 no-print">
+
+      <!-- Left Hero Glass Card: Live CBSE 2027 Countdown + Active Atmosphere -->
+      <div id="heroCountdownCard" class="lg:col-span-5 glass-card glass-card-active p-5 sm:p-6 flex flex-col justify-between min-h-[228px]">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span id="heroClassBadge" class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-semibold px-2.5 py-1 rounded-full bg-white/15 text-white/95 border border-white/20">
+              Class 10 · First Core Paper
+            </span>
+            <h2 id="heroExamTitle" class="text-lg sm:text-xl font-semibold text-white mt-2.5 leading-snug">Mathematics (Std / Basic)</h2>
+            <p id="heroExamDate" class="text-xs text-white/75 mt-0.5">Wed, 17 Feb 2027 · 10:30 AM IST</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div id="heroDaysBig" class="text-4xl sm:text-5xl font-light tracking-tight text-white leading-none">--</div>
+            <div class="text-[11px] uppercase tracking-widest text-white/70 mt-1">Days Left</div>
+          </div>
+        </div>
+
+        <!-- Ticking H:M:S & Revision Progress -->
+        <div class="mt-4">
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="rounded-2xl bg-black/25 border border-white/15 px-3 py-2 text-center">
+              <div id="cdHours" class="text-xl sm:text-2xl font-semibold tabular-nums text-white">00</div>
+              <div class="text-[10px] uppercase tracking-wider text-white/60">Hours</div>
+            </div>
+            <div class="rounded-2xl bg-black/25 border border-white/15 px-3 py-2 text-center">
+              <div id="cdMins" class="text-xl sm:text-2xl font-semibold tabular-nums text-white">00</div>
+              <div class="text-[10px] uppercase tracking-wider text-white/60">Minutes</div>
+            </div>
+            <div class="rounded-2xl bg-black/25 border border-white/15 px-3 py-2 text-center">
+              <div id="cdSecs" class="text-xl sm:text-2xl font-semibold tabular-nums text-amber-200">00</div>
+              <div class="text-[10px] uppercase tracking-wider text-white/60">Seconds</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-white/80">
+            <span id="heroMoodSub">Morning · Soft sun through the window</span>
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white text-slate-900 text-[11px] font-bold">✓</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle 2x2 Atmosphere Bento Grid (exact visual cadence of reference) -->
+      <div class="lg:col-span-5 grid grid-cols-2 gap-3.5">
+        <!-- Morning / Thunderstorm / Afternoon / Sunset / Night selector cards -->
+        <button type="button" data-mood="morning" class="mood-card glass-card glass-card-interactive p-4 text-left flex flex-col justify-between min-h-[106px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-2xl drop-shadow" aria-hidden="true">☀️</span>
+            <span class="text-base font-light text-white/85 tabular-nums">78%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-sm sm:text-base font-semibold text-white">Morning</div>
+            <div class="text-[11px] text-white/65">Soft sun through window</div>
+          </div>
+        </button>
+
+        <button type="button" data-mood="thunderstorm" class="mood-card glass-card glass-card-interactive p-4 text-left flex flex-col justify-between min-h-[106px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-2xl drop-shadow" aria-hidden="true">⛈️</span>
+            <span class="text-base font-light text-white/85 tabular-nums">36%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-sm sm:text-base font-semibold text-white">Thunderstorm</div>
+            <div class="text-[11px] text-white/65">Rain on glass</div>
+          </div>
+        </button>
+
+        <button type="button" data-mood="sunset" class="mood-card glass-card glass-card-interactive p-4 text-left flex flex-col justify-between min-h-[106px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-2xl drop-shadow" aria-hidden="true">⏳</span>
+            <span class="text-base font-light text-white/85 tabular-nums">64%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-sm sm:text-base font-semibold text-white">Sunset</div>
+            <div class="text-[11px] text-white/65">Low amber light</div>
+          </div>
+        </button>
+
+        <button type="button" data-mood="night" class="mood-card glass-card glass-card-interactive p-4 text-left flex flex-col justify-between min-h-[106px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-2xl drop-shadow" aria-hidden="true">🎧</span>
+            <span class="text-base font-light text-white/85 tabular-nums">22%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-sm sm:text-base font-semibold text-white">Night</div>
+            <div class="text-[11px] text-white/65">Warm lamp focus</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Right Tall Vertical Frosted-White Brightness Slider Pill -->
+      <div class="lg:col-span-2 flex lg:flex-col items-stretch justify-center">
+        <div id="brightnessTrack" class="brightness-track w-full h-20 lg:h-full min-h-[80px] lg:min-h-[228px] flex flex-col items-center justify-end pb-4" role="slider" aria-label="Room Brightness" aria-valuemin="15" aria-valuemax="100" aria-valuenow="78" tabindex="0">
+          <div id="brightnessFill" class="brightness-fill" style="height: 78%;"></div>
+          <div class="relative z-10 flex lg:flex-col items-center gap-1.5 pointer-events-none select-none text-slate-900">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+            </svg>
+            <span class="text-xs font-semibold tracking-tight">Brightness</span>
+            <span id="brightnessPct" class="text-[11px] font-medium opacity-75 tabular-nums">78%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs for the 3 Core CBSE 2027 Tools -->
+    <nav class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print" aria-label="CBSE Studio Tools">
+      <div class="inline-flex flex-wrap p-1.5 rounded-2xl glass-pill gap-1">
+        <button type="button" data-tab="datesheet" data-active="true" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm transition">
+          📅 Date Sheet & Countdown
+        </button>
+        <button type="button" data-tab="predictor" data-active="false" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm transition">
+          🎯 Percentage Predictor
+        </button>
+        <button type="button" data-tab="kit" data-active="false" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm transition">
+          🎒 2027 Revision Kit Builder
+        </button>
+      </div>
+
+      <button id="btnPrintPlan" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-pill text-xs sm:text-sm font-medium text-white hover:bg-white/20 transition">
+        🖨️ Print Study Plan
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT GLASS PANEL -->
+    <main class="glass-panel p-5 sm:p-7">
+
+      <!-- TAB 1: Official CBSE 2027 Date Sheet & Revision Progress -->
+      <section id="tab-datesheet">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 id="dsHeading" class="text-lg sm:text-xl font-semibold text-white">CBSE Class 10 Official Date Sheet 2027</h2>
+            <p id="dsSubheading" class="text-xs sm:text-sm text-white/70 mt-0.5">
+              16 Feb – 9 Mar 2027 · Morning Shift 10:30 AM IST · Practicals: 1 Jan – 13 Feb 2027
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Class 12 Stream Filter (hidden in Class 10) -->
+            <div id="streamFilterWrap" class="hidden items-center gap-1 p-1 rounded-xl bg-white/10 border border-white/15">
+              <button type="button" data-stream="All" class="stream-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900">All</button>
+              <button type="button" data-stream="Science" class="stream-btn px-2.5 py-1 rounded-lg text-xs font-medium text-white/80 hover:text-white">Science</button>
+              <button type="button" data-stream="Commerce" class="stream-btn px-2.5 py-1 rounded-lg text-xs font-medium text-white/80 hover:text-white">Commerce</button>
+              <button type="button" data-stream="Humanities" class="stream-btn px-2.5 py-1 rounded-lg text-xs font-medium text-white/80 hover:text-white">Humanities</button>
+            </div>
+
+            <!-- Revision Readiness Pill -->
+            <div class="px-3.5 py-1.5 rounded-xl bg-emerald-400/15 border border-emerald-300/30 text-xs font-semibold text-emerald-200">
+              Syllabus Ready: <span id="revCount">0/0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subject Cards Grid -->
+        <div id="datesheetGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <p class="text-[11px] text-white/55 mt-4">
+          Source: CBSE Official Date Sheet Circular (6 Nov 2026, cbse.gov.in). Click any paper to pin it to the live countdown above, or check it off once revised.
+        </p>
+      </section>
+
+      <!-- TAB 2: Best-of-5 Percentage Predictor & Target Planner -->
+      <section id="tab-predictor" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Subject Sliders -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center justify-between mb-1">
+              <div>
+                <h2 class="text-lg sm:text-xl font-semibold text-white">Marks & Best-of-5 Predictor</h2>
+                <p class="text-xs text-white/70">Adjust expected Theory + Internal/Practical marks for each subject.</p>
+              </div>
+              <button id="btnResetMarks" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white/85 transition">
+                Reset 85%
+              </button>
+            </div>
+
+            <div id="predictorRows" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Right: Live Predicted Result Glass Card -->
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <div class="rounded-3xl bg-white/10 border border-white/20 p-5 space-y-4">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-xs uppercase tracking-wider text-white/65 font-semibold">Predicted Best-of-5</div>
+                  <div id="predBest5" class="text-5xl font-bold tracking-tight text-white mt-1 tabular-nums">88.4%</div>
+                </div>
+                <span id="predGradeBadge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/35">
+                  Distinction · A1/A2
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="rounded-2xl bg-black/25 border border-white/10 p-3">
+                  <div class="text-[11px] text-white/60">Best-5 Total</div>
+                  <div id="predTotal500" class="text-lg font-semibold text-white tabular-nums">442 / 500</div>
+                </div>
+                <div class="rounded-2xl bg-black/25 border border-white/10 p-3">
+                  <div class="text-[11px] text-white/60">All Subjects Avg</div>
+                  <div id="predAllAvg" class="text-lg font-semibold text-white tabular-nums">86.8%</div>
+                </div>
+              </div>
+
+              <!-- Target Percentage Slider -->
+              <div class="pt-2 border-t border-white/15">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="text-white/80 font-medium">Your Target Percentage</span>
+                  <span id="targetPctVal" class="font-bold text-amber-200 tabular-nums">95%</span>
+                </div>
+                <input id="targetPctSlider" type="range" min="60" max="99" value="95" class="glass-range w-full" />
+                <p id="targetGapMsg" class="text-xs text-white/80 mt-2.5 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-black/25 border border-white/10 p-4 text-xs text-white/70 leading-relaxed">
+              <strong class="text-white/90">CBSE Best-of-5 Rule Note:</strong> CBSE does not officially award overall division or percentage; schools and colleges typically compute Best-of-5 by taking <strong>English (mandatory language)</strong> plus your <strong>highest 4 other subjects</strong> (a 6th skill subject like IT/AI/CA can replace a lower-scoring core subject).
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CBSE 2027 Revision Kit Builder (Amazon Associates India clearrupee-21) -->
+      <section id="tab-kit" class="hidden">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 id="kitHeading" class="text-lg sm:text-xl font-semibold text-white">CBSE 2027 Revision & Exam-Day Kit Builder</h2>
+            <p class="text-xs sm:text-sm text-white/70 mt-0.5">
+              Check off the books & CBSE-approved stationery you need—click any item to view current prices on Amazon India.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
+              Selected: <span id="kitSelectedCount" class="text-amber-200">0</span> items
+            </div>
+            <button id="btnOpenAllKit" type="button" class="px-4 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs sm:text-sm font-semibold transition shadow-lg">
+              Shop Selected on Amazon ↗
+            </button>
+          </div>
+        </div>
+
+        <div id="kitGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+        <p class="text-[11px] text-white/50 mt-5">
+          Affiliate Disclosure: Links use Amazon Associates India (<code class="text-white/70">clearrupee-21</code>). As an Amazon Associate, ClearRupee earns from qualifying purchases at no extra cost to you.
+        </p>
+      </section>
+
+    </main>
+
+    <!-- Compact Footer -->
+    <footer class="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/55 px-1 no-print">
+      <span>Built for <strong class="text-white/80">ClearRupee</strong> · CBSE Board Exam 2027 Study Studio</span>
+      <span>Tip: Switch to <strong class="text-white/80">Thunderstorm</strong> + enable Ambient Audio for deep late-night revision</span>
+    </footer>
+  </div>
+
+  <!-- In-page Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl glass-pill text-xs sm:text-sm font-medium text-white shadow-2xl opacity-0 pointer-events-none translate-y-2"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const AFFILIATE_TAG = 'clearrupee-21';
+
+      // Grounded Official CBSE 2027 Date Sheet (Source: cbse.gov.in circular dated 6 Nov 2026)
+      const DATESHEET = {
+        '10': [
+          { id: 'c10-paint', subject: 'Painting', code: '049', date: '2027-02-16T10:30:00+05:30', label: 'Tue, 16 Feb 2027', time: '10:30 AM – 12:30 PM', stream: 'All', core: false },
+          { id: 'c10-math',  subject: 'Mathematics (Std / Basic)', code: '041 / 241', date: '2027-02-17T10:30:00+05:30', label: 'Wed, 17 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: true },
+          { id: 'c10-sci',   subject: 'Science', code: '086', date: '2027-02-22T10:30:00+05:30', label: 'Mon, 22 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: true },
+          { id: 'c10-ca',    subject: 'Computer App / IT / AI', code: '165 / 402 / 417', date: '2027-02-24T10:30:00+05:30', label: 'Wed, 24 Feb 2027', time: '10:30 AM – 12:30 PM', stream: 'All', core: true },
+          { id: 'c10-eng',   subject: 'English (L&L / Comm)', code: '184 / 101', date: '2027-02-26T10:30:00+05:30', label: 'Fri, 26 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: true },
+          { id: 'c10-hin',   subject: 'Hindi (Course A / B)', code: '002 / 085', date: '2027-03-03T10:30:00+05:30', label: 'Wed, 3 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: true },
+          { id: 'c10-sst',   subject: 'Social Science', code: '087', date: '2027-03-08T10:30:00+05:30', label: 'Mon, 8 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: true }
+        ],
+        '12': [
+          { id: 'c12-phy',  subject: 'Physics', code: '042', date: '2027-02-16T10:30:00+05:30', label: 'Tue, 16 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'Science', core: true },
+          { id: 'c12-pe',   subject: 'Physical Education', code: '048', date: '2027-02-18T10:30:00+05:30', label: 'Thu, 18 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: false },
+          { id: 'c12-acc',  subject: 'Accountancy', code: '055', date: '2027-02-23T10:30:00+05:30', label: 'Tue, 23 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'Commerce', core: true },
+          { id: 'c12-geo',  subject: 'Geography', code: '029', date: '2027-02-25T10:30:00+05:30', label: 'Thu, 25 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'Humanities', core: true },
+          { id: 'c12-chem', subject: 'Chemistry', code: '043', date: '2027-02-27T10:30:00+05:30', label: 'Sat, 27 Feb 2027', time: '10:30 AM – 01:30 PM', stream: 'Science', core: true },
+          { id: 'c12-eng',  subject: 'English Core / Elective', code: '301 / 001', date: '2027-03-05T10:30:00+05:30', label: 'Fri, 5 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'All', core: true },
+          { id: 'c12-math', subject: 'Mathematics / Applied Math', code: '041 / 241', date: '2027-03-09T10:30:00+05:30', label: 'Tue, 9 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'Science', core: true },
+          { id: 'c12-eco',  subject: 'Economics', code: '030', date: '2027-03-16T10:30:00+05:30', label: 'Tue, 16 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'Commerce', core: true },
+          { id: 'c12-pol',  subject: 'Political Science', code: '028', date: '2027-03-19T10:30:00+05:30', label: 'Fri, 19 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'Humanities', core: true },
+          { id: 'c12-bio',  subject: 'Biology', code: '044', date: '2027-03-25T10:30:00+05:30', label: 'Thu, 25 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'Science', core: true },
+          { id: 'c12-cs',   subject: 'Computer Science', code: '083', date: '2027-03-31T10:30:00+05:30', label: 'Wed, 31 Mar 2027', time: '10:30 AM – 01:30 PM', stream: 'Science', core: true },
+          { id: 'c12-bst',  subject: 'Business Studies', code: '054', date: '2027-04-01T10:30:00+05:30', label: 'Thu, 1 Apr 2027', time: '10:30 AM – 01:30 PM', stream: 'Commerce', core: true }
+        ]
+      };
+
+      const DEFAULT_SUBJECTS = {
+        '10': [
+          { name: 'English (Mandatory)', theoryMax: 80, internalMax: 20, theory: 70, internal: 19, mandatory: true },
+          { name: 'Mathematics', theoryMax: 80, internalMax: 20, theory: 72, internal: 19, mandatory: false },
+          { name: 'Science', theoryMax: 80, internalMax: 20, theory: 68, internal: 19, mandatory: false },
+          { name: 'Social Science', theoryMax: 80, internalMax: 20, theory: 69, internal: 19, mandatory: false },
+          { name: 'Hindi', theoryMax: 80, internalMax: 20, theory: 64, internal: 18, mandatory: false },
+          { name: 'IT / Computer App / AI (6th)', theoryMax: 50, internalMax: 50, theory: 45, internal: 48, mandatory: false }
+        ],
+        '12': [
+          { name: 'English Core (Mandatory)', theoryMax: 80, internalMax: 20, theory: 71, internal: 19, mandatory: true },
+          { name: 'Physics / Accountancy', theoryMax: 70, internalMax: 30, theory: 58, internal: 29, mandatory: false },
+          { name: 'Chemistry / Business Studies', theoryMax: 70, internalMax: 30, theory: 60, internal: 29, mandatory: false },
+          { name: 'Mathematics / Economics', theoryMax: 80, internalMax: 20, theory: 68, internal: 19, mandatory: false },
+          { name: 'Computer Sci / Biology / PE', theoryMax: 70, internalMax: 30, theory: 62, internal: 29, mandatory: false }
+        ]
+      };
+
+      const KIT_ITEMS = {
+        '10': [
+          { id: 'k10-oswaal', title: 'Oswaal CBSE Class 10 Sample Papers (2027)', tag: 'Must-Have', badge: 'Sample Papers', desc: '10 solved + unsolved papers aligned to latest CBSE competency pattern.', query: 'Oswaal CBSE Class 10 Sample Question Papers 2027' },
+          { id: 'k10-educart', title: 'Educart Class 10 Question Bank Bundle', tag: 'Top Rated', badge: 'PYQs + NCERT', desc: 'Chapter-wise PYQs, case-study & assertion-reason questions for Maths & Science.', query: 'Educart CBSE Class 10 Question Bank Bundle' },
+          { id: 'k10-exemplar', title: 'NCERT Exemplar Maths & Science (Class 10)', tag: '95%+ Secret', badge: 'Official NCERT', desc: 'Directly where CBSE pulls tricky 3-mark and 5-mark board questions.', query: 'NCERT Exemplar Class 10 Maths Science' },
+          { id: 'k10-pouch', title: 'CBSE-Approved Transparent Exam Pouch & Board', tag: 'Exam Day', badge: 'Hall Rules', desc: 'Clear acrylic clipboard + transparent zipper pouch compliant with CBSE center rules.', query: 'transparent exam writing board and pouch CBSE' },
+          { id: 'k10-pens', title: 'Waterproof Blue Ball/Gel Pens (Pack of 10)', tag: 'Exam Day', badge: 'Zero Smudge', desc: 'Smooth fast-drying blue pens ideal for 3-hour board answer booklets.', query: 'Pentonic BRT blue ball pen pack of 10' },
+          { id: 'k10-geo', title: 'Precision Geometry Box + Graph Sheets', tag: 'Maths / SST', badge: 'Stationery', desc: 'Sturdy metal compass, protractor, and map-pointing pencils for Maths & Social Science.', query: 'Camlin Scholar Geometry Box for board exam' }
+        ],
+        '12': [
+          { id: 'k12-oswaal', title: 'Oswaal CBSE Class 12 Sample Papers (2027)', tag: 'Must-Have', badge: 'Sample Papers', desc: 'Latest pattern full-length mock papers with marking scheme & topper tips.', query: 'Oswaal CBSE Class 12 Sample Question Papers 2027' },
+          { id: 'k12-arihant', title: 'Arihant Chapterwise PYQs (Class 12)', tag: 'Top Rated', badge: '10-Yr PYQs', desc: 'Solved previous 10 years board questions for Physics, Chemistry, Maths & Commerce.', query: 'Arihant CBSE Class 12 Chapterwise Solved Papers' },
+          { id: 'k12-exemplar', title: 'NCERT Exemplar Class 12 (PCM / PCB)', tag: '95%+ Secret', badge: 'Official NCERT', desc: 'Essential for high-order numericals, derivations, and case-based questions.', query: 'NCERT Exemplar Class 12 Physics Chemistry Maths' },
+          { id: 'k12-pouch', title: 'CBSE-Approved Transparent Exam Pouch & Board', tag: 'Exam Day', badge: 'Hall Rules', desc: 'Clear clipboard + transparent pouch allowed inside CBSE examination halls.', query: 'transparent exam writing board and pouch CBSE' },
+          { id: 'k12-pens', title: 'Fast-Dry Blue Ball/Gel Pens (Pack of 10)', tag: 'Exam Day', badge: 'Zero Smudge', desc: 'Comfortable grip pens built for long 3-hour derivations and essays.', query: 'Pentonic BRT blue ball pen pack of 10' },
+          { id: 'k12-sticky', title: 'Formula Flashcards & Page Flags Kit', tag: 'Revision', badge: 'Active Recall', desc: 'Color-coded index tabs and flashcards for Physics formulas & Organic reactions.', query: 'Post it page flags and index cards study kit' }
+        ]
+      };
+
+      const MOODS = {
+        morning:      { label: 'Morning',      sub: 'Soft sun through the window', brightness: 78, contrast: 1.04, sat: 1.08, hue: '0deg',  lamp: 0.35, vig: 0.28, tint: 'rgba(255, 226, 175, 0.14)' },
+        thunderstorm: { label: 'Thunderstorm', sub: 'Rain on glass',               brightness: 54, contrast: 1.12, sat: 0.90, hue: '-8deg', lamp: 0.62, vig: 0.56, tint: 'rgba(72, 138, 152, 0.18)' },
+        sunset:       { label: 'Sunset',       sub: 'Low amber light',             brightness: 66, contrast: 1.08, sat: 1.24, hue: '-12deg',lamp: 0.78, vig: 0.42, tint: 'rgba(255, 146, 68, 0.22)' },
+        night:        { label: 'Night',        sub: 'Warm lamp focus',             brightness: 38, contrast: 1.16, sat: 0.94, hue: '-4deg', lamp: 0.96, vig: 0.74, tint: 'rgba(18, 30, 52, 0.34)' }
+      };
+
+      // App State
+      const state = {
+        cbseClass: '10',
+        stream: 'All',
+        activeTab: 'datesheet',
+        mood: 'morning',
+        brightness: 78,
+        pinnedExamId: 'c10-math',
+        revisedIds: {},
+        selectedKitIds: { 'k10-oswaal': true, 'k10-pouch': true, 'k12-oswaal': true, 'k12-pouch': true },
+        subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+        targetPct: 95,
+        pomoSeconds: 25 * 60,
+        pomoRunning: false,
+        audioOn: false
+      };
+
+      // Safe localStorage persistence
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem('cbse_2027_studio_v1');
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (saved.cbseClass === '10' || saved.cbseClass === '12') state.cbseClass = saved.cbseClass;
+          if (saved.mood && MOODS[saved.mood]) state.mood = saved.mood;
+          if (typeof saved.brightness === 'number') state.brightness = saved.brightness;
+          if (saved.revisedIds && typeof saved.revisedIds === 'object') state.revisedIds = saved.revisedIds;
+          if (saved.selectedKitIds && typeof saved.selectedKitIds === 'object') state.selectedKitIds = saved.selectedKitIds;
+          if (typeof saved.targetPct === 'number') state.targetPct = saved.targetPct;
+          state.pinnedExamId = state.cbseClass === '10' ? 'c10-math' : 'c12-phy';
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem('cbse_2027_studio_v1', JSON.stringify({
+            cbseClass: state.cbseClass,
+            mood: state.mood,
+            brightness: state.brightness,
+            revisedIds: state.revisedIds,
+            selectedKitIds: state.selectedKitIds,
+            targetPct: state.targetPct
+          }));
+        } catch (e) {}
+      }
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      // ---------- STUDIO LIGHTING & BRIGHTNESS ----------
+      function applyMoodAndBrightness() {
+        const m = MOODS[state.mood];
+        const root = document.documentElement.style;
+        const bFactor = 0.28 + (state.brightness / 100) * 0.92;
+        root.setProperty('--room-brightness', bFactor.toFixed(2));
+        root.setProperty('--room-contrast', String(m.contrast));
+        root.setProperty('--room-saturate', String(m.sat));
+        root.setProperty('--room-hue', m.hue);
+        root.setProperty('--lamp-opacity', String(Math.min(1, m.lamp + (1 - state.brightness / 100) * 0.35)));
+        root.setProperty('--vignette-opacity', String(m.vig));
+        root.setProperty('--tint-color', m.tint);
+
+        document.getElementById('brightnessFill').style.height = state.brightness + '%';
+        document.getElementById('brightnessPct').textContent = Math.round(state.brightness) + '%';
+        document.getElementById('brightnessTrack').setAttribute('aria-valuenow', String(Math.round(state.brightness)));
+        document.getElementById('heroMoodSub').textContent = m.label + ' · ' + m.sub;
+
+        document.querySelectorAll('.mood-card').forEach(btn => {
+          const isActive = btn.dataset.mood === state.mood;
+          btn.classList.toggle('glass-card-active', isActive);
+        });
+      }
+
+      // Interactive vertical Brightness slider
+      function setupBrightnessSlider() {
+        const track = document.getElementById('brightnessTrack');
+        let dragging = false;
+
+        function updateFromPointer(clientY) {
+          const rect = track.getBoundingClientRect();
+          const ratio = 1 - (clientY - rect.top) / rect.height;
+          state.brightness = Math.max(15, Math.min(100, Math.round(ratio * 100)));
+          applyMoodAndBrightness();
+        }
+
+        track.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          track.setPointerCapture(e.pointerId);
+          updateFromPointer(e.clientY);
+        });
+        track.addEventListener('pointermove', (e) => {
+          if (dragging) updateFromPointer(e.clientY);
+        });
+        track.addEventListener('pointerup', () => {
+          if (dragging) { dragging = false; saveState(); }
+        });
+        track.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+            state.brightness = Math.min(100, state.brightness + 5);
+            applyMoodAndBrightness(); saveState();
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+            state.brightness = Math.max(15, state.brightness - 5);
+            applyMoodAndBrightness(); saveState();
+          }
+        });
+      }
+
+      // ---------- LIVE ATMOSPHERIC WEATHER CANVAS (Rain / Sunbeams / Dust Motes) ----------
+      const canvas = document.getElementById('weatherCanvas');
+      const ctx = canvas.getContext('2d');
+      let raindrops = [];
+      let motes = [];
+      let flashAlpha = 0;
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        raindrops = Array.from({ length: 110 }, () => ({
+          x: Math.random() * canvas.width * 0.52,
+          y: Math.random() * canvas.height,
+          len: 12 + Math.random() * 20,
+          speed: 7 + Math.random() * 9,
+          opacity: 0.14 + Math.random() * 0.28
+        }));
+        motes = Array.from({ length: 38 }, () => ({
+          x: Math.random() * canvas.width * 0.72,
+          y: Math.random() * canvas.height,
+          r: 1 + Math.random() * 2.2,
+          vx: 0.12 + Math.random() * 0.25,
+          vy: -0.08 - Math.random() * 0.22,
+          alpha: 0.12 + Math.random() * 0.35
+        }));
+      }
+
+      function animateWeather() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (state.mood === 'thunderstorm') {
+          ctx.strokeStyle = 'rgba(205, 232, 245, 0.34)';
+          ctx.lineWidth = 1.2;
+          for (const d of raindrops) {
+            ctx.globalAlpha = d.opacity;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - 4, d.y + d.len);
+            ctx.stroke();
+            d.y += d.speed;
+            d.x -= 1.4;
+            if (d.y > canvas.height) { d.y = -20; d.x = Math.random() * canvas.width * 0.54; }
+            if (d.x < -10) d.x = canvas.width * 0.52;
+          }
+          ctx.globalAlpha = 1;
+          if (Math.random() < 0.003) flashAlpha = 0.22;
+          if (flashAlpha > 0.005) {
+            ctx.fillStyle = 'rgba(200, 230, 255,' + flashAlpha.toFixed(3) + ')';
+            ctx.fillRect(0, 0, canvas.width * 0.55, canvas.height);
+            flashAlpha *= 0.86;
+          }
+        } else if (state.mood === 'morning' || state.mood === 'sunset') {
+          const beamColor = state.mood === 'morning'
+            ? 'rgba(255, 238, 198, 0.085)'
+            : 'rgba(255, 168, 92, 0.11)';
+          ctx.save();
+          const grad = ctx.createLinearGradient(0, 0, canvas.width * 0.62, canvas.height * 0.82);
+          grad.addColorStop(0, beamColor);
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(canvas.width * 0.04, 0);
+          ctx.lineTo(canvas.width * 0.42, 0);
+          ctx.lineTo(canvas.width * 0.72, canvas.height);
+          ctx.lineTo(canvas.width * 0.18, canvas.height);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          for (const m of motes) {
+            ctx.fillStyle = state.mood === 'morning'
+              ? 'rgba(255, 244, 214,' + m.alpha + ')'
+              : 'rgba(255, 200, 140,' + m.alpha + ')';
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fill();
+            m.x += m.vx;
+            m.y += m.vy;
+            if (m.y < -10) { m.y = canvas.height + 10; m.x = Math.random() * canvas.width * 0.65; }
+            if (m.x > canvas.width * 0.75) m.x = 0;
+          }
+        }
+        requestAnimationFrame(animateWeather);
+      }
+
+      // ---------- SYNTHESIZED AMBIENT RAIN AUDIO (Web Audio API, zero external files) ----------
+      let audioCtx = null;
+      let noiseNode = null;
+      let gainNode = null;
+
+      function toggleAmbientAudio() {
+        if (!state.audioOn) {
+          try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContextClass();
+            const bufferSize = audioCtx.sampleRate * 2;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0.0;
+            for (let i = 0; i < bufferSize; i++) {
+              const white = Math.random() * 2 - 1;
+              data[i] = (lastOut + 0.02 * white) / 1.02;
+              lastOut = data[i];
+              data[i] *= 2.8;
+            }
+            noiseNode = audioCtx.createBufferSource();
+            noiseNode.buffer = buffer;
+            noiseNode.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 680;
+
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = 0.14;
+
+            noiseNode.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            noiseNode.start();
+            state.audioOn = true;
+            document.getElementById('audioIcon').textContent = '🌧️';
+            document.getElementById('audioLabel').textContent = 'Rain On';
+            showToast('Ambient study rain playing');
+          } catch (e) {
+            showToast('Browser blocked audio playback');
+          }
+        } else {
+          if (noiseNode) { try { noiseNode.stop(); } catch (e) {} }
+          if (audioCtx) { try { audioCtx.close(); } catch (e) {} }
+          state.audioOn = false;
+          document.getElementById('audioIcon').textContent = '🔇';
+          document.getElementById('audioLabel').textContent = 'Ambient Off';
+        }
+      }
+
+      // ---------- POMODORO FOCUS TIMER ----------
+      let pomoInterval = null;
+      function renderPomo() {
+        const mins = String(Math.floor(state.pomoSeconds / 60)).padStart(2, '0');
+        const secs = String(state.pomoSeconds % 60).padStart(2, '0');
+        document.getElementById('pomoText').textContent = mins + ':' + secs + (state.pomoRunning ? ' · Active' : ' Focus');
+        document.getElementById('pomoDot').className = state.pomoRunning
+          ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
+          : 'w-2 h-2 rounded-full bg-amber-300';
+      }
+
+      function togglePomodoro() {
+        if (state.pomoRunning) {
+          clearInterval(pomoInterval);
+          state.pomoRunning = false;
+          renderPomo();
+          showToast('Focus timer paused');
+        } else {
+          state.pomoRunning = true;
+          renderPomo();
+          showToast('25-minute CBSE revision sprint started');
+          pomoInterval = setInterval(() => {
+            if (state.pomoSeconds > 0) {
+              state.pomoSeconds--;
+              renderPomo();
+            } else {
+              clearInterval(pomoInterval);
+              state.pomoRunning = false;
+              state.pomoSeconds = 25 * 60;
+              renderPomo();
+              showToast('Sprint complete! Take a 5-minute break.');
+            }
+          }, 1000);
+        }
+      }
+
+      // ---------- LIVE COUNTDOWN & DATE SHEET ----------
+      function getPinnedExam() {
+        const list = DATESHEET[state.cbseClass];
+        return list.find(e => e.id === state.pinnedExamId) || list[0];
+      }
+
+      function updateCountdown() {
+        const exam = getPinnedExam();
+        const now = Date.now();
+        const target = new Date(exam.date).getTime();
+        const diff = Math.max(0, target - now);
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+
+        document.getElementById('heroClassBadge').textContent = 'Class ' + state.cbseClass + ' · Code ' + exam.code;
+        document.getElementById('heroExamTitle').textContent = exam.subject;
+        document.getElementById('heroExamDate').textContent = exam.label + ' · ' + exam.time;
+        document.getElementById('heroDaysBig').textContent = String(days);
+        document.getElementById('cdHours').textContent = String(hours).padStart(2, '0');
+        document.getElementById('cdMins').textContent = String(mins).padStart(2, '0');
+        document.getElementById('cdSecs').textContent = String(secs).padStart(2, '0');
+      }
+
+      function renderDatesheet() {
+        const is12 = state.cbseClass === '12';
+        document.getElementById('dsHeading').textContent = 'CBSE Class ' + state.cbseClass + ' Official Date Sheet 2027';
+        document.getElementById('dsSubheading').textContent = is12
+          ? '16 Feb – 9 Apr 2027 · Morning Shift 10:30 AM IST · Practicals: 1 Jan – 13 Feb 2027'
+          : '16 Feb – 9 Mar 2027 · Morning Shift 10:30 AM IST · Practicals: 1 Jan – 13 Feb 2027';
+
+        const streamWrap = document.getElementById('streamFilterWrap');
+        streamWrap.classList.toggle('hidden', !is12);
+        streamWrap.classList.toggle('inline-flex', is12);
+
+        const rawList = DATESHEET[state.cbseClass];
+        const filtered = is12 && state.stream !== 'All'
+          ? rawList.filter(item => item.stream === state.stream || item.stream === 'All')
+          : rawList;
+
+        const doneCount = filtered.filter(item => state.revisedIds[item.id]).length;
+        document.getElementById('revCount').textContent = doneCount + '/' + filtered.length;
+
+        const grid = document.getElementById('datesheetGrid');
+        grid.innerHTML = '';
+
+        const now = Date.now();
+        filtered.forEach((item, idx) => {
+          const daysLeft = Math.max(0, Math.ceil((new Date(item.date).getTime() - now) / (1000 * 60 * 60 * 24)));
+          const isPinned = item.id === state.pinnedExamId;
+          const isDone = Boolean(state.revisedIds[item.id]);
+
+          let gapLabel = '';
+          if (idx > 0) {
+            const prevTime = new Date(filtered[idx - 1].date).getTime();
+            const gapDays = Math.max(0, Math.round((new Date(item.date).getTime() - prevTime) / (1000 * 60 * 60 * 24)) - 1);
+            gapLabel = gapDays === 0 ? 'Back-to-back' : gapDays + 'd gap';
+          }
+
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl p-4 border transition flex items-center justify-between gap-3 ' +
+            (isPinned
+              ? 'bg-white/15 border-white/50 shadow-lg'
+              : 'bg-white/[0.06] border-white/12 hover:bg-white/[0.11]');
+
+          card.innerHTML = `
+            <div class="flex items-start gap-3 min-w-0">
+              <button type="button" data-rev="${item.id}" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center text-xs shrink-0 transition ${isDone ? 'bg-emerald-400 border-emerald-300 text-slate-950 font-bold' : 'border-white/35 bg-black/25 text-transparent'}" title="Mark syllabus revised">✓</button>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" data-pin="${item.id}" class="text-sm font-semibold text-left ${isDone ? 'line-through text-white/55' : 'text-white'} hover:text-amber-200 transition truncate">${item.subject}</button>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/70">${item.code}</span>
+                </div>
+                <div class="text-xs text-white/65 mt-0.5">${item.label} · ${item.time}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-semibold px-2.5 py-1 rounded-full ${isPinned ? 'bg-amber-300 text-slate-950' : 'bg-white/12 text-white/90'}">${daysLeft}d left</div>
+              ${gapLabel ? `<div class="text-[10px] text-white/55 mt-1">${gapLabel}</div>` : ''}
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        grid.querySelectorAll('[data-pin]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.pinnedExamId = btn.dataset.pin;
+            updateCountdown();
+            renderDatesheet();
+            showToast('Pinned ' + getPinnedExam().subject + ' to countdown');
+          });
+        });
+
+        grid.querySelectorAll('[data-rev]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.rev;
+            state.revisedIds[id] = !state.revisedIds[id];
+            saveState();
+            renderDatesheet();
+          });
+        });
+      }
+
+      // ---------- PERCENTAGE PREDICTOR ----------
+      function renderPredictor() {
+        const list = state.subjects[state.cbseClass];
+        const container = document.getElementById('predictorRows');
+        container.innerHTML = '';
+
+        list.forEach((sub, idx) => {
+          const total = sub.theory + sub.internal;
+          const row = document.createElement('div');
+          row.className = 'rounded-2xl bg-white/[0.06] border border-white/12 p-3.5 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-medium text-white">${sub.name}</span>
+              <span class="text-sm font-bold text-amber-200 tabular-nums">${total} / 100</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] text-white/65 mb-1">
+                  <span>Theory (max ${sub.theoryMax})</span>
+                  <span class="tabular-nums text-white/90">${sub.theory}</span>
+                </div>
+                <input type="range" min="0" max="${sub.theoryMax}" value="${sub.theory}" data-sub="${idx}" data-part="theory" class="glass-range w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-white/65 mb-1">
+                  <span>Internal / Practical (max ${sub.internalMax})</span>
+                  <span class="tabular-nums text-white/90">${sub.internal}</span>
+                </div>
+                <input type="range" min="0" max="${sub.internalMax}" value="${sub.internal}" data-sub="${idx}" data-part="internal" class="glass-range w-full" />
+              </div>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('input[type="range"]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.sub);
+            const part = inp.dataset.part;
+            state.subjects[state.cbseClass][idx][part] = Number(inp.value);
+            renderPredictor();
+          });
+        });
+
+        recalcPrediction();
+      }
+
+      function recalcPrediction() {
+        const list = state.subjects[state.cbseClass];
+        const totals = list.map(s => ({ total: s.theory + s.internal, mandatory: s.mandatory }));
+        const english = totals.find(t => t.mandatory) || totals[0];
+        const others = totals.filter(t => t !== english).map(t => t.total).sort((a, b) => b - a);
+        const best5Sum = english.total + others.slice(0, 4).reduce((a, b) => a + b, 0);
+        const best5Pct = best5Sum / 5;
+        const allAvg = totals.reduce((a, b) => a + b.total, 0) / totals.length;
+
+        document.getElementById('predBest5').textContent = best5Pct.toFixed(1) + '%';
+        document.getElementById('predTotal500').textContent = best5Sum + ' / 500';
+        document.getElementById('predAllAvg').textContent = allAvg.toFixed(1) + '%';
+
+        const badge = document.getElementById('predGradeBadge');
+        if (best5Pct >= 95) { badge.textContent = 'Topper Zone · A1'; }
+        else if (best5Pct >= 90) { badge.textContent = 'Distinction · A1'; }
+        else if (best5Pct >= 80) { badge.textContent = 'First Division · A2'; }
+        else if (best5Pct >= 65) { badge.textContent = 'Solid · B1/B2'; }
+        else { badge.textContent = 'Focus Needed · C1/C2'; }
+
+        document.getElementById('targetPctVal').textContent = state.targetPct + '%';
+        document.getElementById('targetPctSlider').value = String(state.targetPct);
+        const neededTotal = Math.ceil(state.targetPct * 5);
+        const gap = neededTotal - best5Sum;
+        const gapEl = document.getElementById('targetGapMsg');
+        if (gap <= 0) {
+          gapEl.innerHTML = '🎉 You are already <strong class="text-emerald-300">' + Math.abs(gap) + ' marks above</strong> your ' + state.targetPct + '% target!';
+        } else {
+          const perSub = (gap / 5).toFixed(1);
+          gapEl.innerHTML = 'You need <strong class="text-amber-200">+' + gap + ' more marks</strong> across your Best 5 (~<strong>+' + perSub + ' marks/subject</strong>) to hit ' + state.targetPct + '%.';
+        }
+      }
+
+      // ---------- REVISION KIT BUILDER (Amazon Associates clearrupee-21) ----------
+      function buildAmazonUrl(query) {
+        return 'https://www.amazon.in/s?k=' + encodeURIComponent(query) + '&tag=' + AFFILIATE_TAG;
+      }
+
+      function renderKit() {
+        const items = KIT_ITEMS[state.cbseClass];
+        document.getElementById('kitHeading').textContent = 'CBSE Class ' + state.cbseClass + ' Revision & Exam-Day Kit Builder';
+        const grid = document.getElementById('kitGrid');
+        grid.innerHTML = '';
+
+        let selectedCount = 0;
+        items.forEach(item => {
+          const isChecked = Boolean(state.selectedKitIds[item.id]);
+          if (isChecked) selectedCount++;
+
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl p-4 border flex flex-col justify-between gap-3 transition ' +
+            (isChecked ? 'bg-white/14 border-amber-300/50' : 'bg-white/[0.06] border-white/12 hover:bg-white/[0.10]');
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 border border-amber-300/30">${item.tag}</span>
+                <button type="button" data-kit-toggle="${item.id}" class="w-5 h-5 rounded-md border flex items-center justify-center text-xs transition ${isChecked ? 'bg-amber-300 border-amber-200 text-slate-950 font-bold' : 'border-white/35 bg-black/25 text-transparent'}" title="Include in my kit">✓</button>
+              </div>
+              <h3 class="text-sm font-semibold text-white mt-2.5 leading-snug">${item.title}</h3>
+              <p class="text-xs text-white/65 mt-1 leading-relaxed">${item.desc}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-white/10">
+              <span class="text-[11px] text-white/55">${item.badge}</span>
+              <a href="${buildAmazonUrl(item.query)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-amber-200 hover:text-amber-100 underline underline-offset-2">
+                Check on Amazon ↗
+              </a>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        document.getElementById('kitSelectedCount').textContent = String(selectedCount);
+
+        grid.querySelectorAll('[data-kit-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.kitToggle;
+            state.selectedKitIds[id] = !state.selectedKitIds[id];
+            saveState();
+            renderKit();
+          });
+        });
+      }
+
+      // ---------- EVENT WIRING ----------
+      function switchClass(cls) {
+        state.cbseClass = cls;
+        state.stream = 'All';
+        state.pinnedExamId = cls === '10' ? 'c10-math' : 'c12-phy';
+
+        const b10 = document.getElementById('btnClass10');
+        const b12 = document.getElementById('btnClass12');
+        if (cls === '10') {
+          b10.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-900 transition';
+          b12.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-white/80 hover:text-white transition';
+        } else {
+          b12.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-900 transition';
+          b10.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-white/80 hover:text-white transition';
+        }
+        saveState();
+        updateCountdown();
+        renderDatesheet();
+        renderPredictor();
+        renderKit();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        ['datesheet', 'predictor', 'kit'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.setAttribute('data-active', String(btn.dataset.tab === tabName));
+        });
+      }
+
+      // Init
+      loadSaved();
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      setupBrightnessSlider();
+
+      document.querySelectorAll('.mood-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mood = btn.dataset.mood;
+          state.brightness = MOODS[state.mood].brightness;
+          applyMoodAndBrightness();
+          saveState();
+        });
+      });
+
+      document.getElementById('btnClass10').addEventListener('click', () => switchClass('10'));
+      document.getElementById('btnClass12').addEventListener('click', () => switchClass('12'));
+      document.getElementById('btnPomodoro').addEventListener('click', togglePomodoro);
+      document.getElementById('btnAudio').addEventListener('click', toggleAmbientAudio);
+      document.getElementById('btnPrintPlan').addEventListener('click', () => window.print());
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.stream-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.stream = btn.dataset.stream;
+          document.querySelectorAll('.stream-btn').forEach(b => {
+            const active = b.dataset.stream === state.stream;
+            b.className = active
+              ? 'stream-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900'
+              : 'stream-btn px-2.5 py-1 rounded-lg text-xs font-medium text-white/80 hover:text-white';
+          });
+          renderDatesheet();
+        });
+      });
+
+      document.getElementById('targetPctSlider').addEventListener('input', (e) => {
+        state.targetPct = Number(e.target.value);
+        recalcPrediction();
+        saveState();
+      });
+
+      document.getElementById('btnResetMarks').addEventListener('click', () => {
+        state.subjects[state.cbseClass] = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS[state.cbseClass]));
+        renderPredictor();
+        showToast('Marks reset to baseline');
+      });
+
+      document.getElementById('btnOpenAllKit').addEventListener('click', () => {
+        const items = KIT_ITEMS[state.cbseClass].filter(i => state.selectedKitIds[i.id]);
+        if (!items.length) {
+          showToast('Select at least 1 kit item first');
+          return;
+        }
+        const combinedQuery = items.slice(0, 2).map(i => i.title.split('(')[0].trim()).join(' ');
+        window.open(buildAmazonUrl(combinedQuery), '_blank', 'noopener,noreferrer');
+      });
+
+      applyMoodAndBrightness();
+      switchClass(state.cbseClass);
+      renderPomo();
+      setInterval(updateCountdown, 1000);
+      requestAnimationFrame(animateWeather);
+    })();
+  </script>
+</body>
+</html>
